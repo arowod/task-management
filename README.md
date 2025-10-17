@@ -14,13 +14,13 @@ task-management/
 
 See individual README files:
 
+```
 - [Backend Setup](./task-manager-backend/README.md)
 - [Frontend Setup](./task-manager-frontend/README.md)
 
 ```
 
-### 4. Application Form Submission
-```
+## Application Form Submission
 
 Repository link:
 
