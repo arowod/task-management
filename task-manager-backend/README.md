@@ -1,6 +1,6 @@
 # Task Management System - Backend API
 
-A RESTful API for managing tasks, built with Node.js, Express, TypeScript, Prisma, and PostgreSQL.
+An API for creating tasks, built with Node.js, Express, TypeScript, Prisma, and PostgreSQL.
 
 ## Tech Stack
 
@@ -9,7 +9,7 @@ A RESTful API for managing tasks, built with Node.js, Express, TypeScript, Prism
 - **Language:** TypeScript
 - **Database:** PostgreSQL
 - **ORM:** Prisma
-- **Testing:** Jest, Supertest
+- **Testing:** Jest
 
 ## Prerequisites
 
@@ -97,35 +97,6 @@ Content-Type: application/json
   "status": "PENDING",
   "dueDate": "2025-12-31T23:59:59Z"
 }
-```
-
-### Get All Tasks
-
-```
-GET /api/tasks
-```
-
-### Get Task by ID
-
-```
-GET /api/tasks/:id
-```
-
-### Update Task
-
-```
-PUT /api/tasks/:id
-Content-Type: application/json
-
-{
-  "status": "IN_PROGRESS"
-}
-```
-
-### Delete Task
-
-```
-DELETE /api/tasks/:id
 ```
 
 ## Task Status Values

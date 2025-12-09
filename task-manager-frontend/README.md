@@ -104,13 +104,10 @@ npm test
 
 ## Features
 
-- Create, read, update, and delete tasks
+- Create tasks
 - Filter tasks by status (Pending, In Progress, Completed, Cancelled)
-- Sort tasks by due date or creation date
 - Responsive design for mobile and desktop
 - Real-time form validation
-- Overdue task indicators
-- User-friendly modal dialogs
 
 ## Assumptions
 

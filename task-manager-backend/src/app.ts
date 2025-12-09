@@ -16,7 +16,7 @@ app.get("/health", (req: Request, res: Response) => {
   });
 });
 
-// API routes
+
 app.use("/api/tasks", taskRoutes);
 
 app.use((req: Request, res: Response) => {

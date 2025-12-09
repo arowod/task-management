@@ -12,13 +12,6 @@ export interface CreateTaskDTO {
   dueDate: string | Date;
 }
 
-export interface UpdateTaskDTO {
-  title?: string;
-  description?: string;
-  status?: TaskStatus;
-  dueDate?: string | Date;
-}
-
 export interface TaskResponse {
   id: string;
   title: string;

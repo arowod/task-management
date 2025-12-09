@@ -5,15 +5,14 @@ import { TaskStatus } from "../types/task";
 
 describe("TaskForm Component", () => {
   const mockOnSubmit = jest.fn();
-  const mockOnCancel = jest.fn();
 
   beforeEach(() => {
     jest.clearAllMocks();
   });
 
-  describe("Create Mode", () => {
+  describe("Render Tests", () => {
     test("renders form with empty fields", () => {
-      render(<TaskForm onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
+      render(<TaskForm onSubmit={mockOnSubmit} isSubmitting={false} />);
 
       expect(screen.getByLabelText(/title/i)).toHaveValue("");
       expect(screen.getByLabelText(/description/i)).toHaveValue("");
@@ -21,16 +20,25 @@ describe("TaskForm Component", () => {
       expect(screen.getByLabelText(/due date/i)).toHaveValue("");
     });
 
-    test("renders Create Task button in create mode", () => {
-      render(<TaskForm onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
+    test("renders Create Task button", () => {
+      render(<TaskForm onSubmit={mockOnSubmit} isSubmitting={false} />);
 
-      expect(screen.getByText("Create Task")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /create task/i })).toBeInTheDocument();
     });
 
-    test("shows validation error when title is empty", async () => {
-      render(<TaskForm onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
+    test("displays character counts", () => {
+      render(<TaskForm onSubmit={mockOnSubmit} isSubmitting={false} />);
 
-      const submitButton = screen.getByText("Create Task");
+      expect(screen.getByText("0/200 characters")).toBeInTheDocument();
+      expect(screen.getByText("0/1000 characters")).toBeInTheDocument();
+    });
+  });
+
+  describe("Validation Tests", () => {
+    test("shows validation error when title is empty", async () => {
+      render(<TaskForm onSubmit={mockOnSubmit} isSubmitting={false} />);
+
+      const submitButton = screen.getByRole("button", { name: /create task/i });
       fireEvent.click(submitButton);
 
       await waitFor(() => {
@@ -41,12 +49,12 @@ describe("TaskForm Component", () => {
     });
 
     test("shows validation error when due date is missing", async () => {
-      render(<TaskForm onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
+      render(<TaskForm onSubmit={mockOnSubmit} isSubmitting={false} />);
 
       const titleInput = screen.getByLabelText(/title/i);
       await userEvent.type(titleInput, "Test Task");
 
-      const submitButton = screen.getByText("Create Task");
+      const submitButton = screen.getByRole("button", { name: /create task/i });
       fireEvent.click(submitButton);
 
       await waitFor(() => {
@@ -57,13 +65,14 @@ describe("TaskForm Component", () => {
     });
 
     test("shows validation error when title exceeds 200 characters", async () => {
-      render(<TaskForm onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
+      render(<TaskForm onSubmit={mockOnSubmit} isSubmitting={false} />);
 
       const longTitle = "a".repeat(201);
       const titleInput = screen.getByLabelText(/title/i);
-      await userEvent.type(titleInput, longTitle);
+      
+      fireEvent.change(titleInput, { target: { value: longTitle } });
 
-      const submitButton = screen.getByText("Create Task");
+      const submitButton = screen.getByRole("button", { name: /create task/i });
       fireEvent.click(submitButton);
 
       await waitFor(() => {
@@ -74,18 +83,16 @@ describe("TaskForm Component", () => {
     });
 
     test("shows validation error when description exceeds 1000 characters", async () => {
-      render(<TaskForm onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
+      render(<TaskForm onSubmit={mockOnSubmit} isSubmitting={false} />);
 
       const longDescription = "a".repeat(1001);
-      const descriptionInput = screen.getByLabelText(
-        /description/i
-      ) as HTMLTextAreaElement;
+      const descriptionInput = screen.getByLabelText(/description/i) as HTMLTextAreaElement;
 
       fireEvent.change(descriptionInput, {
         target: { value: longDescription },
       });
 
-      const submitButton = screen.getByText("Create Task");
+      const submitButton = screen.getByRole("button", { name: /create task/i });
       fireEvent.click(submitButton);
 
       await waitFor(() => {
@@ -95,31 +102,41 @@ describe("TaskForm Component", () => {
       });
     });
 
-    test("submits form with valid data", async () => {
-      mockOnSubmit.mockResolvedValue(undefined);
-      render(<TaskForm onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
+    test("clears validation error when user types in field", async () => {
+      render(<TaskForm onSubmit={mockOnSubmit} isSubmitting={false} />);
+
+      const submitButton = screen.getByRole("button", { name: /create task/i });
+      fireEvent.click(submitButton);
+
+      await waitFor(() => {
+        expect(screen.getByText("Title is required")).toBeInTheDocument();
+      });
 
       const titleInput = screen.getByLabelText(/title/i) as HTMLInputElement;
-      const descriptionInput = screen.getByLabelText(
-        /description/i
-      ) as HTMLTextAreaElement;
-      const statusSelect = screen.getByLabelText(
-        /status/i
-      ) as HTMLSelectElement;
-      const dueDateInput = screen.getByLabelText(
-        /due date/i
-      ) as HTMLInputElement;
+      fireEvent.change(titleInput, { target: { value: "Test" } });
+
+      await waitFor(() => {
+        expect(screen.queryByText("Title is required")).not.toBeInTheDocument();
+      });
+    });
+  });
+
+  describe("Form Submission", () => {
+    test("submits form with valid data", async () => {
+      mockOnSubmit.mockResolvedValue(undefined);
+      render(<TaskForm onSubmit={mockOnSubmit} isSubmitting={false} />);
+
+      const titleInput = screen.getByLabelText(/title/i) as HTMLInputElement;
+      const descriptionInput = screen.getByLabelText(/description/i) as HTMLTextAreaElement;
+      const statusSelect = screen.getByLabelText(/status/i) as HTMLSelectElement;
+      const dueDateInput = screen.getByLabelText(/due date/i) as HTMLInputElement;
 
       fireEvent.change(titleInput, { target: { value: "Test Task" } });
-      fireEvent.change(descriptionInput, {
-        target: { value: "Test Description" },
-      });
-      fireEvent.change(statusSelect, {
-        target: { value: TaskStatus.IN_PROGRESS },
-      });
+      fireEvent.change(descriptionInput, { target: { value: "Test Description" } });
+      fireEvent.change(statusSelect, { target: { value: TaskStatus.IN_PROGRESS } });
       fireEvent.change(dueDateInput, { target: { value: "2025-12-31T23:59" } });
 
-      const submitButton = screen.getByText("Create Task");
+      const submitButton = screen.getByRole("button", { name: /create task/i });
       fireEvent.click(submitButton);
 
       await waitFor(() => {
@@ -132,123 +149,127 @@ describe("TaskForm Component", () => {
       });
     });
 
-    test("calls onCancel when Cancel button is clicked", () => {
-      render(<TaskForm onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
-
-      const cancelButton = screen.getByText("Cancel");
-      fireEvent.click(cancelButton);
-
-      expect(mockOnCancel).toHaveBeenCalledTimes(1);
-    });
-  });
-
-  describe("Edit Mode", () => {
-    const existingTask = {
-      id: "1",
-      title: "Existing Task",
-      description: "Existing Description",
-      status: TaskStatus.IN_PROGRESS,
-      dueDate: "2025-12-31T23:59:59.000Z",
-      createdAt: "2025-10-17T10:00:00.000Z",
-      updatedAt: "2025-10-17T10:00:00.000Z",
-    };
-
-    test("renders form with existing task data", () => {
-      render(
-        <TaskForm
-          task={existingTask}
-          onSubmit={mockOnSubmit}
-          onCancel={mockOnCancel}
-        />
-      );
-
-      expect(screen.getByLabelText(/title/i)).toHaveValue("Existing Task");
-      expect(screen.getByLabelText(/description/i)).toHaveValue(
-        "Existing Description"
-      );
-      expect(screen.getByLabelText(/status/i)).toHaveValue(
-        TaskStatus.IN_PROGRESS
-      );
-    });
-
-    test("renders Update Task button in edit mode", () => {
-      render(
-        <TaskForm
-          task={existingTask}
-          onSubmit={mockOnSubmit}
-          onCancel={mockOnCancel}
-        />
-      );
-
-      expect(screen.getByText("Update Task")).toBeInTheDocument();
-      expect(screen.queryByText("Create Task")).not.toBeInTheDocument();
-    });
-
-    test("submits updated data", async () => {
+    test("submits form without optional description", async () => {
       mockOnSubmit.mockResolvedValue(undefined);
-      render(
-        <TaskForm
-          task={existingTask}
-          onSubmit={mockOnSubmit}
-          onCancel={mockOnCancel}
-        />
-      );
+      render(<TaskForm onSubmit={mockOnSubmit} isSubmitting={false} />);
 
-      const titleInput = screen.getByLabelText(/title/i) as HTMLInputElement;
+      const titleInput = screen.getByLabelText(/title/i);
+      const dueDateInput = screen.getByLabelText(/due date/i);
 
-      fireEvent.change(titleInput, { target: { value: "Updated Task" } });
-
-      const submitButton = screen.getByText("Update Task");
-      fireEvent.click(submitButton);
-
-      await waitFor(() => {
-        expect(mockOnSubmit).toHaveBeenCalledWith(
-          expect.objectContaining({
-            title: "Updated Task",
-          })
-        );
-      });
-    });
-  });
-
-  describe("Form Interaction", () => {
-    test("clears validation error when user types in field", async () => {
-      render(<TaskForm onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
-
-      const submitButton = screen.getByText("Create Task");
-      fireEvent.click(submitButton);
-
-      await waitFor(() => {
-        expect(screen.getByText("Title is required")).toBeInTheDocument();
-      });
-
-      const titleInput = screen.getByLabelText(/title/i) as HTMLInputElement;
-      fireEvent.change(titleInput, { target: { value: "T" } });
-
-      await waitFor(() => {
-        expect(screen.queryByText("Title is required")).not.toBeInTheDocument();
-      });
-    });
-
-    test("disables buttons while submitting", async () => {
-      mockOnSubmit.mockImplementation(() => new Promise(() => {}));
-      render(<TaskForm onSubmit={mockOnSubmit} onCancel={mockOnCancel} />);
-
-      const titleInput = screen.getByLabelText(/title/i) as HTMLInputElement;
-      const dueDateInput = screen.getByLabelText(
-        /due date/i
-      ) as HTMLInputElement;
-
-      fireEvent.change(titleInput, { target: { value: "Test Task" } });
+      fireEvent.change(titleInput, { target: { value: "Task Without Description" } });
       fireEvent.change(dueDateInput, { target: { value: "2025-12-31T23:59" } });
 
-      const submitButton = screen.getByText("Create Task");
+      const submitButton = screen.getByRole("button", { name: /create task/i });
       fireEvent.click(submitButton);
 
       await waitFor(() => {
-        expect(submitButton).toBeDisabled();
-        expect(screen.getByText("Cancel")).toBeDisabled();
+        expect(mockOnSubmit).toHaveBeenCalledWith({
+          title: "Task Without Description",
+          description: undefined,
+          status: TaskStatus.PENDING,
+          dueDate: expect.any(String),
+        });
       });
+    });
+
+    test("trims whitespace from title and description", async () => {
+      mockOnSubmit.mockResolvedValue(undefined);
+      render(<TaskForm onSubmit={mockOnSubmit} isSubmitting={false} />);
+
+      const titleInput = screen.getByLabelText(/title/i);
+      const descriptionInput = screen.getByLabelText(/description/i);
+      const dueDateInput = screen.getByLabelText(/due date/i);
+
+      fireEvent.change(titleInput, { target: { value: "  Trimmed Title  " } });
+      fireEvent.change(descriptionInput, { target: { value: "  Trimmed Description  " } });
+      fireEvent.change(dueDateInput, { target: { value: "2025-12-31T23:59" } });
+
+      const submitButton = screen.getByRole("button", { name: /create task/i });
+      fireEvent.click(submitButton);
+
+      await waitFor(() => {
+        expect(mockOnSubmit).toHaveBeenCalledWith({
+          title: "Trimmed Title",
+          description: "Trimmed Description",
+          status: TaskStatus.PENDING,
+          dueDate: expect.any(String),
+        });
+      });
+    });
+
+    test("resets form after successful submission", async () => {
+      mockOnSubmit.mockResolvedValue(undefined);
+      render(<TaskForm onSubmit={mockOnSubmit} isSubmitting={false} />);
+
+      const titleInput = screen.getByLabelText(/title/i) as HTMLInputElement;
+      const descriptionInput = screen.getByLabelText(/description/i) as HTMLTextAreaElement;
+      const dueDateInput = screen.getByLabelText(/due date/i) as HTMLInputElement;
+
+      fireEvent.change(titleInput, { target: { value: "Test Task" } });
+      fireEvent.change(descriptionInput, { target: { value: "Test Description" } });
+      fireEvent.change(dueDateInput, { target: { value: "2025-12-31T23:59" } });
+
+      const submitButton = screen.getByRole("button", { name: /create task/i });
+      fireEvent.click(submitButton);
+
+      await waitFor(() => {
+        expect(mockOnSubmit).toHaveBeenCalled();
+      });
+
+      // Check form is reset
+      expect(titleInput.value).toBe("");
+      expect(descriptionInput.value).toBe("");
+      expect(dueDateInput.value).toBe("");
+    });
+  });
+
+  describe("Loading State", () => {
+    test("disables form fields when submitting", () => {
+      render(<TaskForm onSubmit={mockOnSubmit} isSubmitting={true} />);
+
+      expect(screen.getByLabelText(/title/i)).toBeDisabled();
+      expect(screen.getByLabelText(/description/i)).toBeDisabled();
+      expect(screen.getByLabelText(/status/i)).toBeDisabled();
+      expect(screen.getByLabelText(/due date/i)).toBeDisabled();
+    });
+
+    test("disables submit button when submitting", () => {
+      render(<TaskForm onSubmit={mockOnSubmit} isSubmitting={true} />);
+
+      const submitButton = screen.getByRole("button", { name: /creating task/i });
+      expect(submitButton).toBeDisabled();
+    });
+
+    test("shows 'Creating Task...' text when submitting", () => {
+      render(<TaskForm onSubmit={mockOnSubmit} isSubmitting={true} />);
+
+      expect(screen.getByText("Creating Task...")).toBeInTheDocument();
+    });
+
+    test("shows 'Create Task' text when not submitting", () => {
+      render(<TaskForm onSubmit={mockOnSubmit} isSubmitting={false} />);
+
+      expect(screen.getByText("Create Task")).toBeInTheDocument();
+    });
+  });
+
+  describe("Character Counter", () => {
+    test("updates title character count", () => {
+      render(<TaskForm onSubmit={mockOnSubmit} isSubmitting={false} />);
+
+      const titleInput = screen.getByLabelText(/title/i);
+      fireEvent.change(titleInput, { target: { value: "Hello" } });
+
+      expect(screen.getByText("5/200 characters")).toBeInTheDocument();
+    });
+
+    test("updates description character count", () => {
+      render(<TaskForm onSubmit={mockOnSubmit} isSubmitting={false} />);
+
+      const descriptionInput = screen.getByLabelText(/description/i);
+      fireEvent.change(descriptionInput, { target: { value: "Hello World" } });
+
+      expect(screen.getByText("11/1000 characters")).toBeInTheDocument();
     });
   });
 });

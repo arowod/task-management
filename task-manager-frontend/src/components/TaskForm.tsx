@@ -1,31 +1,19 @@
 import React, { useState } from "react";
-import {
-  Task,
-  TaskStatus,
-  CreateTaskInput,
-  UpdateTaskInput,
-} from "../types/task";
-import { formatDateForInput } from "../utils/dateUtils";
+import { TaskStatus, CreateTaskInput } from "../types/task";
 
 interface TaskFormProps {
-  task?: Task;
-  onSubmit: (data: CreateTaskInput | UpdateTaskInput) => Promise<void>;
-  onCancel: () => void;
+  onSubmit: (data: CreateTaskInput) => Promise<void>;
+  isSubmitting: boolean;
 }
 
-export const TaskForm: React.FC<TaskFormProps> = ({
-  task,
-  onSubmit,
-  onCancel,
-}) => {
+export const TaskForm: React.FC<TaskFormProps> = ({ onSubmit, isSubmitting }) => {
   const [formData, setFormData] = useState({
-    title: task?.title || "",
-    description: task?.description || "",
-    status: task?.status || TaskStatus.PENDING,
-    dueDate: task?.dueDate ? formatDateForInput(task.dueDate) : "",
+    title: "",
+    description: "",
+    status: TaskStatus.PENDING,
+    dueDate: "",
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const validate = (): boolean => {
     const newErrors: Record<string, string> = {};
@@ -50,31 +38,28 @@ export const TaskForm: React.FC<TaskFormProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
     if (!validate()) return;
 
-    setIsSubmitting(true);
-    try {
-      const submitData = {
-        title: formData.title.trim(),
-        description: formData.description.trim() || undefined,
-        status: formData.status,
-        dueDate: new Date(formData.dueDate).toISOString(),
-      };
+    const submitData: CreateTaskInput = {
+      title: formData.title.trim(),
+      description: formData.description.trim() || undefined,
+      status: formData.status,
+      dueDate: new Date(formData.dueDate).toISOString(),
+    };
 
-      await onSubmit(submitData);
-    } catch (error) {
-      console.error("Form submission error:", error);
-    } finally {
-      setIsSubmitting(false);
-    }
+    await onSubmit(submitData);
+
+    // Reset form
+    setFormData({
+      title: "",
+      description: "",
+      status: TaskStatus.PENDING,
+      dueDate: "",
+    });
+    setErrors({});
   };
 
-  const handleChange = (
-    e: React.ChangeEvent<
-      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
-    >
-  ) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
     if (errors[name]) {
@@ -83,13 +68,10 @@ export const TaskForm: React.FC<TaskFormProps> = ({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} className="space-y-6">
       <div>
-        <label
-          htmlFor="title"
-          className="block text-sm font-medium text-gray-700 mb-1"
-        >
-          Title *
+        <label htmlFor="title" className="block text-sm font-medium text-gray-700 mb-2">
+          Title <span className="text-red-500">*</span>
         </label>
         <input
           type="text"
@@ -97,52 +79,47 @@ export const TaskForm: React.FC<TaskFormProps> = ({
           name="title"
           value={formData.title}
           onChange={handleChange}
-          className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+          disabled={isSubmitting}
+          className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${
             errors.title ? "border-red-500" : "border-gray-300"
           }`}
           placeholder="Enter task title"
         />
-        {errors.title && (
-          <p className="mt-1 text-sm text-red-600">{errors.title}</p>
-        )}
+        {errors.title && <p className="mt-1 text-sm text-red-600">{errors.title}</p>}
+        <p className="mt-1 text-xs text-gray-500">{formData.title.length}/200 characters</p>
       </div>
 
       <div>
-        <label
-          htmlFor="description"
-          className="block text-sm font-medium text-gray-700 mb-1"
-        >
-          Description
+        <label htmlFor="description" className="block text-sm font-medium text-gray-700 mb-2">
+          Description <span className="text-gray-400">(optional)</span>
         </label>
         <textarea
           id="description"
           name="description"
           value={formData.description}
           onChange={handleChange}
+          disabled={isSubmitting}
           rows={4}
-          className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+          className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none ${
             errors.description ? "border-red-500" : "border-gray-300"
           }`}
-          placeholder="Enter task description (optional)"
+          placeholder="Enter task description"
         />
-        {errors.description && (
-          <p className="mt-1 text-sm text-red-600">{errors.description}</p>
-        )}
+        {errors.description && <p className="mt-1 text-sm text-red-600">{errors.description}</p>}
+        <p className="mt-1 text-xs text-gray-500">{formData.description.length}/1000 characters</p>
       </div>
 
       <div>
-        <label
-          htmlFor="status"
-          className="block text-sm font-medium text-gray-700 mb-1"
-        >
-          Status *
+        <label htmlFor="status" className="block text-sm font-medium text-gray-700 mb-2">
+          Status <span className="text-red-500">*</span>
         </label>
         <select
           id="status"
           name="status"
           value={formData.status}
           onChange={handleChange}
-          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+          disabled={isSubmitting}
+          className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
         >
           <option value={TaskStatus.PENDING}>Pending</option>
           <option value={TaskStatus.IN_PROGRESS}>In Progress</option>
@@ -152,11 +129,8 @@ export const TaskForm: React.FC<TaskFormProps> = ({
       </div>
 
       <div>
-        <label
-          htmlFor="dueDate"
-          className="block text-sm font-medium text-gray-700 mb-1"
-        >
-          Due Date *
+        <label htmlFor="dueDate" className="block text-sm font-medium text-gray-700 mb-2">
+          Due Date <span className="text-red-500">*</span>
         </label>
         <input
           type="datetime-local"
@@ -164,32 +138,21 @@ export const TaskForm: React.FC<TaskFormProps> = ({
           name="dueDate"
           value={formData.dueDate}
           onChange={handleChange}
-          className={`w-full px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+          disabled={isSubmitting}
+          className={`w-full px-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 ${
             errors.dueDate ? "border-red-500" : "border-gray-300"
           }`}
         />
-        {errors.dueDate && (
-          <p className="mt-1 text-sm text-red-600">{errors.dueDate}</p>
-        )}
+        {errors.dueDate && <p className="mt-1 text-sm text-red-600">{errors.dueDate}</p>}
       </div>
 
-      <div className="flex gap-3 pt-4">
-        <button
-          type="submit"
-          disabled={isSubmitting}
-          className="flex-1 bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-        >
-          {isSubmitting ? "Saving..." : task ? "Update Task" : "Create Task"}
-        </button>
-        <button
-          type="button"
-          onClick={onCancel}
-          disabled={isSubmitting}
-          className="flex-1 bg-gray-200 text-gray-700 py-2 px-4 rounded-md hover:bg-gray-300 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 disabled:opacity-50 transition-colors"
-        >
-          Cancel
-        </button>
-      </div>
+      <button
+        type="submit"
+        disabled={isSubmitting}
+        className="w-full bg-blue-600 text-white py-3 px-6 rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed transition-colors font-medium"
+      >
+        {isSubmitting ? "Creating Task..." : "Create Task"}
+      </button>
     </form>
   );
 };
